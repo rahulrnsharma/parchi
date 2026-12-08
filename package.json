@@ -1,0 +1,60 @@
+{
+  "name": "jewellers-billing-system",
+  "version": "1.0.0",
+  "description": "Offline-first Jewellers Billing & Shop Management System (Electron + MongoDB)",
+  "main": "main/main.js",
+  "author": "Sanwariya Jewellers",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "test": "node test/invoiceCounter.test.js",
+    "build": "electron-builder",
+    "build:win": "electron-builder --win",
+    "postinstall": "electron-builder install-app-deps"
+  },
+  "dependencies": {
+    "electron-store": "^8.2.0",
+    "jspdf": "^2.5.2",
+    "mongoose": "^8.24.3",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "electron": "^31.3.0",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.jewellers.billingsystem",
+    "productName": "Jewellers Billing System",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main/**/*",
+      "db/**/*",
+      "renderer/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "tools/mongod-migrate",
+        "to": "tools/mongod-migrate",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}

@@ -1,0 +1,23 @@
+@media (max-width: 900px) {
+  .wrap { padding: 0 8px; }
+  .field-row { flex-direction: column; }
+  .field { min-width: 0; }
+  .totals-box { width: 100%; }
+  .topbar h1 { font-size: 14px; }
+  .tabs { width: 100%; justify-content: flex-start; }
+  table.data-table { font-size: 11px; }
+  .report-grid { grid-template-columns: repeat(2, 1fr); }
+  .saved-split { flex-direction: column; }
+  .saved-list-col { flex: none; max-width: 100%; }
+  #savedRecordsListArea { max-height: 340px; }
+}
+
+@media (max-width: 600px) {
+  .other-receipts-menu { flex-direction: column; }
+  .other-receipts-menu button { min-width: 0; }
+  .actions-row { flex-direction: column; align-items: stretch; }
+  .actions-row .btn { width: 100%; }
+  .search-row { flex-direction: column; }
+  .report-grid { grid-template-columns: 1fr 1fr; }
+  table.data-table th, table.data-table td { padding: 3px; font-size: 10px; }
+}

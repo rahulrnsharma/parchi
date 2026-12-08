@@ -1,0 +1,36 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node \"C:/Users/test3/AppData/Local/Temp/claude/d--Parchi-electron-app/939ce76f-d94c-4988-a7ee-0c2db80d1428/scratchpad/verify-print.mjs\")",
+      "Bash(cp \"C:/Users/test3/AppData/Local/Temp/claude/d--Parchi-electron-app/939ce76f-d94c-4988-a7ee-0c2db80d1428/scratchpad/verify-print.mjs\" \"d:/Parchi/electron-app/_verify-print.mjs\")",
+      "Bash(node _verify-print.mjs)",
+      "Bash(timeout 15 ./node_modules/electron/dist/electron.exe .)",
+      "Bash(echo \"EXIT:$?\")",
+      "Bash(env -u ELECTRON_RUN_AS_NODE timeout 15 ./node_modules/electron/dist/electron.exe .)",
+      "Bash(powershell -NoProfile -Command 'Get-Process | Where-Object { $_.ProcessName -match '\\\\''mongod|electron'\\\\'' } | Select-Object Id,ProcessName,Path')",
+      "PowerShell(Get-Process | Where-Object { $_.ProcessName -match 'mongod|electron' } | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 2; Get-Process | Where-Object { $_.ProcessName -match 'mongod|electron' } | Select-Object Id,ProcessName)",
+      "PowerShell(Get-Process -Id 6148 -ErrorAction SilentlyContinue)",
+      "PowerShell(Get-CimInstance Win32_Process -Filter \"ProcessId=6148\")",
+      "Bash(powershell -NoProfile -Command \"Get-CimInstance Win32_Process -Filter \\\\\"Name='mongod.exe'\\\\\" | Select-Object ProcessId,ExecutablePath,CommandLine | Format-List\")",
+      "Bash(env -u ELECTRON_RUN_AS_NODE timeout 25 ./node_modules/electron/dist/electron.exe .)",
+      "PowerShell(Get-Process | Where-Object { $_.ProcessName -match 'mongod-x64|^electron$' } | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 1; \"cleaned\")",
+      "Bash(env -u ELECTRON_RUN_AS_NODE node _verify-print.mjs)",
+      "PowerShell(Get-Process | Where-Object { $_.ProcessName -match 'mongod-x64|^electron$' } | Select-Object Id,ProcessName)",
+      "Bash(cp \"d:/Parchi/electron-app/renderer/js/printModal.js\" /dev/null)",
+      "Bash(npm uninstall *)",
+      "Bash(cp \"C:/Users/test3/AppData/Local/Temp/claude/d--Parchi-electron-app/939ce76f-d94c-4988-a7ee-0c2db80d1428/scratchpad/verify-partD.mjs\" \"d:/Parchi/electron-app/_verify-partD.mjs\")",
+      "Bash(env -u ELECTRON_RUN_AS_NODE node _verify-partD.mjs)",
+      "Bash(rm -f _verify-partD.mjs)",
+      "PowerShell(Get-Process | Where-Object { $_.ProcessName -match 'mongod-x64|^electron$' } | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 1; Get-Process | Where-Object { $_.ProcessName -match 'mongod-x64|^electron$' } | Select-Object Id,ProcessName; \"checked\")",
+      "Bash(npm test *)",
+      "Bash(npm install *)",
+      "Bash(node -e ' *)",
+      "Bash(cp \"C:/Users/test3/AppData/Local/Temp/claude/d--Parchi-electron-app/939ce76f-d94c-4988-a7ee-0c2db80d1428/scratchpad/verify-partEG.mjs\" \"d:/Parchi/electron-app/_verify-partEG.mjs\")",
+      "Bash(env -u ELECTRON_RUN_AS_NODE node _verify-partEG.mjs)",
+      "Bash(rm -f _verify-partEG.mjs)",
+      "Bash(powershell -NoProfile -Command \"Get-CimInstance Win32_Process -Filter \\\\\"Name='electron.exe'\\\\\" | Select-Object ProcessId,ParentProcessId,CommandLine | Format-List\")",
+      "Bash(cp \"C:/Users/test3/AppData/Local/Temp/claude/d--Parchi-electron-app/939ce76f-d94c-4988-a7ee-0c2db80d1428/scratchpad/verify-partF.mjs\" \"d:/Parchi/electron-app/_verify-partF.mjs\")",
+      "Bash(env -u ELECTRON_RUN_AS_NODE node _verify-partF.mjs)"
+    ]
+  }
+}

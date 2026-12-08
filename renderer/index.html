@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;">
+<title>Jewellers Billing System</title>
+<link rel="stylesheet" href="css/variables.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/print.css">
+<link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <button class="hamburger-btn" id="hamburgerBtn" onclick="toggleHamburgerMenu()" aria-label="Menu">&#9776;</button>
+    <h1 id="shopTitleBar">Jewellers Billing System</h1>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="newbill" onclick="switchTab('newbill')" data-i18n="tab_newbill">New Bill</button>
+    <button class="tab-btn" data-tab="other" onclick="switchTab('other')" data-i18n="tab_other">Other Bills</button>
+    <button class="tab-btn" data-tab="saved" onclick="switchTab('saved')" data-i18n="tab_saved">Saved Bills</button>
+    <button class="tab-btn" data-tab="due" onclick="switchTab('due')" data-i18n="tab_due">Due</button>
+    <button class="tab-btn" data-tab="customers" onclick="switchTab('customers')" data-i18n="tab_customers">Customers</button>
+  </div>
+  <button class="profile-btn" id="profileBtn" onclick="switchTab('shopsettings')" aria-label="Shop Settings" data-i18n-title="tab_shop">
+    <img id="profileLogoImg" src="" style="display:none;">
+    <span id="profileLogoPlaceholder">&#127970;</span>
+  </button>
+
+  <!-- Nested inside .topbar (which has position:relative) so `top:100%`
+       below anchors right under the topbar, not the page's initial
+       containing block — as a sibling this was resolving against the
+       viewport and landing far down the page. -->
+  <div class="hamburger-menu" id="hamburgerMenu" style="display:none;">
+    <button onclick="switchTab('reports'); closeHamburgerMenu();" data-i18n="tab_reports">Reports</button>
+    <button onclick="switchTab('pdfbrowser'); closeHamburgerMenu();" data-i18n="tab_pdfbrowser">PDF Bills</button>
+    <button onclick="switchTab('backup'); closeHamburgerMenu();" data-i18n="tab_backup">Backup</button>
+    <button class="lang-toggle" id="langBtn">EN</button>
+  </div>
+</div>
+
+<div class="ratebar">
+  <div class="rgroup"><label data-i18n="gold_rate_label">Gold Rate/g Rs.</label><input type="number" id="goldRate" step="0.01"></div>
+  <div class="rgroup"><label data-i18n="silver_rate_label">Silver Rate/g Rs.</label><input type="number" id="silverRate" step="0.01"></div>
+  <button class="savebtn" onclick="saveRates()" data-i18n="save_rate_btn">Save Rate</button>
+  <span class="rate-note" id="rateNote"></span>
+</div>
+
+<div class="wrap">
+
+  <!-- ============ NEW SALE BILL ============ -->
+  <div class="section active" id="tab-newbill">
+    <div class="card" id="billFormCard">
+      <div class="mode-toggle">
+        <button id="modeEstBtn" class="active" onclick="setMode('estimation')" data-i18n="mode_estimation">Estimation Bill</button>
+        <button id="modeGstBtn" onclick="setMode('gst')" data-i18n="mode_gst">GST Bill</button>
+      </div>
+
+      <div class="field-row">
+        <div class="field"><label data-i18n="invoice_no_label">Invoice No.</label><input type="text" id="invoiceNo" readonly></div>
+        <div class="field"><label data-i18n="date_label">Date</label><input type="date" id="billDate"></div>
+        <div class="field"><label data-i18n="cust_name_label">Customer Name</label><div class="ac-wrap"><input type="text" id="custName" class="titlecase-in"><div class="ac-list" id="custNameAcList" style="display:none;"></div></div></div>
+        <div class="field"><label data-i18n="cust_mobile_label">Mobile</label><div class="ac-wrap"><input type="text" id="custMobile"><div class="ac-list" id="custMobileAcList" style="display:none;"></div></div></div>
+      </div>
+      <div class="field-row">
+        <div class="field" style="flex:2;"><label data-i18n="cust_address_label">Address</label><input type="text" id="custAddress" class="titlecase-in"></div>
+        <div class="field" style="max-width:220px;">
+          <label data-i18n="show_making_label">Show Making in Bill</label>
+          <select id="showMakingBill"><option value="yes" data-i18n="opt_yes">Yes</option><option value="no" data-i18n="opt_no">No</option></select>
+        </div>
+      </div>
+      <div class="field-row gst-only">
+        <div class="field"><label data-i18n="buyer_gstin_label">GSTIN of Buyer</label><input type="text" id="buyerGstin"></div>
+        <div class="field"><label data-i18n="buyer_pan_label">PAN No.</label><input type="text" id="buyerPan"></div>
+      </div>
+
+      <table class="data-table" id="billTable">
+        <thead>
+          <tr>
+            <th style="width:24px;">#</th>
+            <th data-i18n="th_description">Description</th>
+            <th class="gst-only-inline" style="width:60px;" data-i18n="th_hsn">HSN</th>
+            <th style="width:65px;" data-i18n="th_netwt">Net Wt (g)</th>
+            <th style="width:90px;" data-i18n="th_material">Material</th>
+            <th style="width:70px;" data-i18n="th_rate">Rate/g</th>
+            <th style="width:120px;" data-i18n="th_making">Making Charge</th>
+            <th style="width:95px;" data-i18n="th_amount">Amount</th>
+            <th style="width:22px;"></th>
+          </tr>
+        </thead>
+        <tbody id="billRows"></tbody>
+      </table>
+      <button class="addrow-btn" onclick="addRow()" data-i18n="add_row_btn">+ Add Row</button>
+
+      <div class="exchange-box">
+        <b data-i18n="exchange_title">Old Exchange (optional)</b>
+        <table class="data-table" style="margin-top:8px;" id="exchangeTable">
+          <thead><tr><th data-i18n="th_description">Description</th><th style="width:90px;" data-i18n="th_weight">Weight (g)</th><th style="width:95px;" data-i18n="th_amount">Amount</th><th style="width:22px;"></th></tr></thead>
+          <tbody id="exchangeRows"></tbody>
+        </table>
+        <button class="addrow-btn" onclick="addExchangeRow()" data-i18n="add_exchange_row_btn">+ Add Old Exchange Row</button>
+      </div>
+
+      <div class="totals-box">
+        <div class="trow"><span data-i18n="total_label">Total</span><span id="dispSubtotal">Rs.0.00</span></div>
+        <div class="trow gst-only"><span data-i18n="cgst_label">CGST @</span> <input type="number" id="cgstPct" value="1.5" step="0.1" oninput="calcTotals()">%<span id="dispCgst">Rs.0.00</span></div>
+        <div class="trow gst-only"><span data-i18n="sgst_label">SGST @</span> <input type="number" id="sgstPct" value="1.5" step="0.1" oninput="calcTotals()">%<span id="dispSgst">Rs.0.00</span></div>
+        <div class="trow exchange">
+          <span data-i18n="discount_label">Discount</span>
+          <select id="discountType" onchange="calcTotals()" style="width:56px;font-size:11px;">
+            <option value="flat" data-i18n="discount_flat_opt">Rs.</option>
+            <option value="percent" data-i18n="discount_percent_opt">%</option>
+          </select>
+          <input type="number" id="discountValue" value="0" step="0.01" oninput="calcTotals()" style="width:70px;">
+          <span id="dispDiscount">-Rs.0.00</span>
+        </div>
+        <div class="trow exchange" id="exchangeTotalRow" style="display:none;"><span data-i18n="less_exchange_label">Less: Old Exchange</span><span id="dispExchange">-Rs.0.00</span></div>
+        <div class="trow"><span data-i18n="roundoff_label">Round off</span><span id="dispRound">Rs.0.00</span></div>
+        <div class="trow grand"><span data-i18n="grandtotal_label">G. Total</span><input type="text" class="grand-amt" id="dispGrand" readonly value="Rs.0.00" ondblclick="toggleGrandLock()"></div>
+      </div>
+
+      <div class="due-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <label style="font-weight:600;"><input type="checkbox" id="isDue" onchange="toggleDue()"> <span data-i18n="is_due_label">This is Due</span></label>
+          <button type="button" class="btn btn-gold btn-sm" onclick="quickMarkFullyPaid()" data-i18n="fully_paid_now_btn">Fully Paid Now</button>
+        </div>
+        <div id="dueDetails" style="display:none;margin-top:10px;">
+          <div id="paymentsListNew"></div>
+          <div class="payment-row">
+            <input type="date" id="newPayDate">
+            <input type="number" id="newPayAmt" placeholder="Amount" style="width:110px;">
+            <button class="btn btn-outline btn-sm" onclick="addPaymentNew()" data-i18n="add_payment_btn">+ Add Payment</button>
+          </div>
+          <div style="margin-top:6px;font-size:13px;"><span data-i18n="remaining_due_label">Remaining Due:</span> <b id="remainingDueNew">Rs.0.00</b> <span id="dueStatusNew"></span></div>
+          <div class="payment-row" style="margin-top:8px;">
+            <label style="font-weight:600;" data-i18n="expected_by_label">Expected By (optional)</label>
+            <input type="date" id="expectedPaymentDate">
+            <input type="text" id="expectedPaymentNote" placeholder="Note (optional)" style="flex:1;min-width:140px;">
+          </div>
+        </div>
+      </div>
+
+      <div class="payment-row">
+        <label><input type="checkbox" id="saleQrInclude" checked> <span data-i18n="include_qr_label">Include QR</span></label>
+        <label><span data-i18n="qr_amount_label">QR Amount</span> <input type="number" id="saleQrAmount" step="0.01" placeholder="auto" style="width:110px;"></label>
+      </div>
+
+      <div class="actions-row">
+        <button class="btn btn-primary save-trigger-btn" onclick="saveSaleBill(1)" data-i18n="print_1_btn">Print</button>
+        <button class="btn btn-outline save-trigger-btn" onclick="saveSaleBill(0)" data-i18n="save_only_btn">Save Only</button>
+        <button class="btn btn-outline" onclick="resetSaleForm()" data-i18n="clear_btn">Clear / New Bill</button>
+        <button class="btn btn-outline" onclick="showSalePreview()" data-i18n="preview_btn">Preview</button>
+      </div>
+      <div class="preview-box" id="salePreviewBox" style="display:none;"></div>
+    </div>
+  </div>
+
+  <!-- ============ OTHER RECEIPTS ============ -->
+  <div class="section" id="tab-other">
+    <div class="card" id="otherMenuCard">
+      <h2 data-i18n="other_receipts_title">Choose Receipt Type</h2>
+      <div class="other-receipts-menu">
+        <button onclick="showOtherForm('advance')" data-i18n="other_adv_btn">Advance Booking Receipt</button>
+        <button onclick="showOtherForm('order')">Order Receipt</button>
+        <button onclick="showOtherForm('oldsale')" data-i18n="other_osr_btn">Old Sale Receipt</button>
+        <button onclick="showOtherForm('jobcard')" data-i18n="other_job_btn">Job Card (Repair/Polish)</button>
+      </div>
+    </div>
+
+    <div class="card" id="advanceForm" style="display:none;">
+      <button type="button" class="btn btn-outline btn-sm" onclick="showOtherForm(null)" data-i18n="back_btn" style="margin-bottom:10px;">Back</button>
+      <h2>Advance Booking Receipt</h2>
+      <div class="field-row">
+        <div class="field"><label data-i18n="invoice_no_label">Receipt No.</label><input type="text" id="advInvoiceNo" readonly></div>
+        <div class="field"><label data-i18n="date_label">Date</label><input type="date" id="advDate"></div>
+        <div class="field"><label data-i18n="cust_name_label">Customer Name</label><div class="ac-wrap"><input type="text" id="advCustName" class="titlecase-in"><div class="ac-list" id="advCustNameAcList" style="display:none;"></div></div></div>
+        <div class="field"><label data-i18n="cust_mobile_label">Mobile</label><div class="ac-wrap"><input type="text" id="advCustMobile"><div class="ac-list" id="advCustMobileAcList" style="display:none;"></div></div></div>
+      </div>
+      <div class="field-row"><div class="field" style="flex:2;"><label data-i18n="cust_address_label">Address</label><input type="text" id="advCustAddress" class="titlecase-in"></div></div>
+      <div class="field-row">
+        <div class="field" style="flex:2;"><label>Item / Booking For</label><input type="text" id="advItemDesc" class="titlecase-in"></div>
+        <div class="field"><label>Note</label><input type="text" id="advNote"></div>
+      </div>
+      <div class="advance-box">
+        <b>Advance Payments Received</b>
+        <div id="advPaymentsList" style="margin-top:8px;"></div>
+        <div class="payment-row">
+          <input type="date" id="advPayDate"><input type="number" id="advPayAmt" placeholder="Amount" style="width:110px;">
+          <button class="btn btn-outline btn-sm" onclick="addAdvPayment()" data-i18n="add_payment_btn">+ Add Payment</button>
+        </div>
+        <div style="margin-top:6px;font-size:13px;">Total Advance: <b id="advTotalDisp">Rs.0.00</b></div>
+      </div>
+      <div class="payment-row">
+        <label><input type="checkbox" id="advQrInclude" checked> <span data-i18n="include_qr_label">Include QR</span></label>
+        <label><span data-i18n="qr_amount_label">QR Amount</span> <input type="number" id="advQrAmount" step="0.01" placeholder="auto" style="width:110px;"></label>
+      </div>
+      <div class="actions-row">
+        <button class="btn btn-primary save-trigger-btn" onclick="saveAdvanceForm(1)" data-i18n="print_1_btn">Print</button>
+        <button class="btn btn-outline save-trigger-btn" onclick="saveAdvanceForm(0)" data-i18n="save_only_btn">Save Only</button>
+        <button class="btn btn-outline" onclick="showAdvancePreview()" data-i18n="preview_btn">Preview</button>
+      </div>
+      <div class="preview-box" id="advPreviewBox" style="display:none;"></div>
+    </div>
+
+    <div class="card" id="orderForm" style="display:none;">
+      <button type="button" class="btn btn-outline btn-sm" onclick="showOtherForm(null)" data-i18n="back_btn" style="margin-bottom:10px;">Back</button>
+      <h2 data-i18n="order_estimation_title">Custom Order — Estimation</h2>
+      <div class="empty-note" data-i18n="order_estimation_note">This is a non-binding note — no payment is taken here. Once the customer decides to proceed, open this order from the Customers tab to book it (advance + rate) and later mark it delivered.</div>
+      <div class="field-row">
+        <div class="field"><label data-i18n="invoice_no_label">Order No.</label><input type="text" id="ordInvoiceNo" readonly></div>
+        <div class="field"><label data-i18n="date_label">Date</label><input type="date" id="ordDate"></div>
+        <div class="field"><label data-i18n="cust_name_label">Customer Name</label><div class="ac-wrap"><input type="text" id="ordCustName" class="titlecase-in"><div class="ac-list" id="ordCustNameAcList" style="display:none;"></div></div></div>
+        <div class="field"><label data-i18n="cust_mobile_label">Mobile</label><div class="ac-wrap"><input type="text" id="ordCustMobile"><div class="ac-list" id="ordCustMobileAcList" style="display:none;"></div></div></div>
+      </div>
+      <div class="field-row"><div class="field" style="flex:2;"><label data-i18n="cust_address_label">Address</label><input type="text" id="ordCustAddress" class="titlecase-in"></div></div>
+      <div class="field-row">
+        <div class="field" style="flex:2;"><label data-i18n="order_desc_label">Order / Design Description</label><input type="text" id="ordDesc" class="titlecase-in"></div>
+        <div class="field"><label data-i18n="order_est_weight_label">Est. Weight (g)</label><input type="number" id="ordEstWeight" oninput="calcOrderEstimateLocal()"></div>
+        <div class="field"><label data-i18n="order_est_making_label">Est. Making Charge</label><input type="number" id="ordEstMaking" oninput="calcOrderEstimateLocal()"></div>
+      </div>
+      <div class="totals-box">
+        <div class="trow"><span data-i18n="order_est_value_label">Estimated Value (making only, for reference)</span><span id="ordEstValueDisp">Rs.0.00</span></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label data-i18n="order_expected_date_label">Expected By</label><input type="date" id="ordExpectedDate"></div>
+        <div class="field" style="flex:2;"><label>Notes</label><input type="text" id="ordNote"></div>
+      </div>
+
+      <label style="font-size:13px;display:block;margin-top:10px;font-weight:600;">
+        <input type="checkbox" id="ordTakeAdvanceNow" onchange="document.getElementById('ordAdvanceSection').style.display = this.checked ? 'block' : 'none';">
+        <span data-i18n="order_take_advance_now_label">Customer is paying advance / giving gold now — book the order right away</span>
+      </label>
+      <div id="ordAdvanceSection" style="display:none;background:#f7f7fb;padding:10px;border-radius:8px;margin-top:6px;">
+        <div class="field-row">
+          <div class="field"><label data-i18n="order_booking_type_label">Booking Type</label>
+            <select id="ordBookingType" onchange="document.getElementById('ordLockedRateField').style.display = this.value==='rate_locked' ? '' : 'none';">
+              <option value="rate_locked" data-i18n="order_rate_locked_opt">Rate Locked (today's rate)</option>
+              <option value="open_rate" data-i18n="order_open_rate_opt">Open Rate (delivery-day rate)</option>
+            </select>
+          </div>
+          <div class="field" id="ordLockedRateField"><label data-i18n="order_locked_rate_label">Locked Rate/g</label><input type="number" id="ordLockedRate"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label data-i18n="order_advance_amount_label">Advance Amount (cash)</label><input type="number" id="ordAdvanceAmount" placeholder="0"></div>
+          <div class="field"><label data-i18n="pay_mode_label">Mode</label><select id="ordAdvanceMode"><option value="cash" data-i18n="pay_mode_cash">Cash</option><option value="upi" data-i18n="pay_mode_upi">UPI</option><option value="bank" data-i18n="pay_mode_bank">Bank Transfer</option></select></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label data-i18n="order_gold_gross_label">Gold Advance — Gross Wt (g)</label><input type="number" id="ordAdvanceGoldGross" placeholder="0"></div>
+          <div class="field"><label data-i18n="order_gold_purity_label">Purity %</label><input type="number" id="ordAdvanceGoldPurity" placeholder="91.6" step="0.1"></div>
+        </div>
+      </div>
+
+      <div class="actions-row">
+        <button class="btn btn-primary save-trigger-btn" onclick="saveOrderForm(1)" data-i18n="save_estimation_btn">Save Estimation &amp; Print</button>
+        <button class="btn btn-outline save-trigger-btn" onclick="saveOrderForm(0)" data-i18n="save_only_btn">Save Only</button>
+        <button class="btn btn-outline" onclick="showOrderPreview()" data-i18n="preview_btn">Preview</button>
+      </div>
+      <div class="preview-box" id="ordPreviewBox" style="display:none;"></div>
+    </div>
+
+    <div class="card" id="oldsaleForm" style="display:none;">
+      <button type="button" class="btn btn-outline btn-sm" onclick="showOtherForm(null)" data-i18n="back_btn" style="margin-bottom:10px;">Back</button>
+      <h2 data-i18n="other_osr_btn">Old Sale Receipt</h2>
+      <div class="field-row">
+        <div class="field"><label data-i18n="invoice_no_label">Receipt No.</label><input type="text" id="osrInvoiceNo" readonly></div>
+        <div class="field"><label data-i18n="date_label">Date</label><input type="date" id="osrDate"></div>
+        <div class="field"><label data-i18n="cust_name_label">Customer Name</label><div class="ac-wrap"><input type="text" id="osrCustName" class="titlecase-in"><div class="ac-list" id="osrCustNameAcList" style="display:none;"></div></div></div>
+        <div class="field"><label data-i18n="cust_mobile_label">Mobile</label><div class="ac-wrap"><input type="text" id="osrCustMobile"><div class="ac-list" id="osrCustMobileAcList" style="display:none;"></div></div></div>
+      </div>
+      <div class="field-row">
+        <div class="field" style="flex:2;"><label data-i18n="cust_address_label">Address</label><input type="text" id="osrCustAddress" class="titlecase-in"></div>
+        <div class="field"><label>ID Proof No.</label><input type="text" id="osrIdProof"></div>
+      </div>
+      <table class="data-table" id="osrTable">
+        <thead><tr><th data-i18n="th_description">Description</th><th style="width:90px;" data-i18n="th_weight">Weight (g)</th><th style="width:95px;" data-i18n="th_amount">Amount</th><th style="width:22px;"></th></tr></thead>
+        <tbody id="osrRows"></tbody>
+      </table>
+      <button class="addrow-btn" onclick="addOsrRow()" data-i18n="add_row_btn">+ Add Row</button>
+      <div class="totals-box"><div class="trow grand"><span>Total Amount</span><span id="osrTotalDisp">Rs.0.00</span></div></div>
+      <div class="declaration-text" id="osrDeclarationText"></div>
+      <label style="font-size:13px;display:block;margin-top:8px;"><input type="checkbox" id="osrSignedAck"> I confirm the customer has physically signed the printed copy</label>
+      <div class="actions-row">
+        <button class="btn btn-primary save-trigger-btn" onclick="saveOsrForm(1)" data-i18n="print_1_btn">Print</button>
+        <button class="btn btn-outline save-trigger-btn" onclick="saveOsrForm(0)" data-i18n="save_only_btn">Save Only</button>
+        <button class="btn btn-outline" onclick="showOsrPreview()" data-i18n="preview_btn">Preview</button>
+      </div>
+      <div class="preview-box" id="osrPreviewBox" style="display:none;"></div>
+    </div>
+
+    <div class="card" id="jobcardForm" style="display:none;">
+      <button type="button" class="btn btn-outline btn-sm" onclick="showOtherForm(null)" data-i18n="back_btn" style="margin-bottom:10px;">Back</button>
+      <h2 data-i18n="other_job_btn">Job Card</h2>
+      <div class="field-row">
+        <div class="field"><label data-i18n="invoice_no_label">Job No.</label><input type="text" id="jobInvoiceNo" readonly></div>
+        <div class="field"><label>Date Received</label><input type="date" id="jobDateReceived"></div>
+        <div class="field"><label>Expected Return</label><input type="date" id="jobDateExpected"></div>
+        <div class="field"><label>Status</label>
+          <select id="jobStatus"><option value="pending">Pending</option><option value="ready">Ready</option><option value="delivered">Delivered</option></select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label data-i18n="cust_name_label">Customer Name</label><div class="ac-wrap"><input type="text" id="jobCustName" class="titlecase-in"><div class="ac-list" id="jobCustNameAcList" style="display:none;"></div></div></div>
+        <div class="field"><label data-i18n="cust_mobile_label">Mobile</label><div class="ac-wrap"><input type="text" id="jobCustMobile"><div class="ac-list" id="jobCustMobileAcList" style="display:none;"></div></div></div>
+      </div>
+      <div class="field-row">
+        <div class="field" style="flex:2;"><label>Item Description</label><input type="text" id="jobItemDesc" class="titlecase-in"></div>
+        <div class="field"><label>Expected Charge</label><input type="number" id="jobCharge"></div>
+      </div>
+      <div class="field-row"><div class="field" style="flex:2;"><label>Note</label><input type="text" id="jobNote"></div></div>
+      <div class="payment-row">
+        <label><input type="checkbox" id="jobQrInclude" checked> <span data-i18n="include_qr_label">Include QR</span></label>
+        <label><span data-i18n="qr_amount_label">QR Amount</span> <input type="number" id="jobQrAmount" step="0.01" placeholder="auto" style="width:110px;"></label>
+      </div>
+      <div class="actions-row">
+        <button class="btn btn-primary save-trigger-btn" onclick="saveJobForm(1)" data-i18n="print_1_btn">Print</button>
+        <button class="btn btn-outline save-trigger-btn" onclick="saveJobForm(0)" data-i18n="save_only_btn">Save Only</button>
+        <button class="btn btn-outline" onclick="showJobPreview()" data-i18n="preview_btn">Preview</button>
+      </div>
+      <div class="preview-box" id="jobPreviewBox" style="display:none;"></div>
+    </div>
+  </div>
+
+  <!-- ============ SAVED BILLS ============ -->
+  <div class="section" id="tab-saved">
+    <div class="card">
+      <div class="search-row">
+        <input type="text" id="searchInvoice" placeholder="Invoice No." oninput="runSearch()">
+        <input type="text" id="searchName" placeholder="Customer Name" oninput="runSearch()">
+        <input type="date" id="searchDate" onchange="runSearch()">
+        <select id="searchRecordType" onchange="runSearch()">
+          <option value="all" data-i18n="filter_all_types">All Types</option>
+          <option value="estimation" data-i18n="mode_estimation">Estimation</option>
+          <option value="gst" data-i18n="mode_gst">GST</option>
+          <option value="advance">Advance Booking</option>
+          <option value="order">Order Receipt</option>
+          <option value="oldsale" data-i18n="other_osr_btn">Old Sale Receipt</option>
+          <option value="jobcard" data-i18n="other_job_btn">Job Card</option>
+        </select>
+        <select id="searchStatus" onchange="runSearch()">
+          <option value="all" data-i18n="filter_all_status">All Status</option>
+          <option value="due" data-i18n="status_due">Due</option>
+          <option value="partial" data-i18n="status_partial">Partial</option>
+          <option value="paid" data-i18n="status_paid">Paid</option>
+          <option value="advance" data-i18n="status_advance">Advance</option>
+        </select>
+        <button class="btn btn-outline" onclick="clearSearch()" data-i18n="clear_btn_short">Clear</button>
+      </div>
+    </div>
+
+    <div class="saved-split">
+      <div class="card saved-list-col">
+        <div class="saved-list-count" id="savedListCount">0 / 0</div>
+        <div id="savedRecordsListArea"></div>
+      </div>
+      <div class="card saved-preview-col">
+        <div id="slideArea"><div class="empty-note" data-i18n="no_bills_saved">No bills saved yet.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ DUE ============ -->
+  <div class="section" id="tab-due">
+    <div class="card">
+      <h2 data-i18n="due_tab_title">Due</h2>
+      <div class="report-grid">
+        <div class="report-tile"><div class="num" id="dueTotalOutstanding">Rs.0.00</div><div class="label" data-i18n="due_total_outstanding">Total Outstanding</div></div>
+        <div class="report-tile"><div class="num" id="dueThisMonthNew">Rs.0.00</div><div class="label" data-i18n="due_this_month_new">This Month's New Due</div></div>
+        <div class="report-tile"><div class="num" id="dueThisMonthCollected">Rs.0.00</div><div class="label" data-i18n="due_this_month_collected">This Month's Collected</div></div>
+      </div>
+      <div class="subnav" id="dueSubnav">
+        <button class="active" data-view="byBill" onclick="switchDueView('byBill')" data-i18n="due_view_by_bill">By Bill</button>
+        <button data-view="byCustomer" onclick="switchDueView('byCustomer')" data-i18n="due_view_by_customer">By Customer</button>
+        <button data-view="overdue" onclick="switchDueView('overdue')" data-i18n="due_view_overdue">Overdue</button>
+      </div>
+      <div id="dueArea"></div>
+    </div>
+  </div>
+
+  <!-- ============ CUSTOMERS ============ -->
+  <div class="section" id="tab-customers">
+    <div class="card" id="customersListCard">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h2 data-i18n="tab_customers">Customers</h2>
+        <button type="button" class="btn btn-primary btn-sm" onclick="openAddCustomerModal()" data-i18n="add_customer_btn">+ Add Customer</button>
+      </div>
+      <div class="search-row">
+        <input type="text" id="custSearchBox" placeholder="Search by name or mobile" oninput="applyCustomerFilters()">
+        <select id="custDueFilter" onchange="applyCustomerFilters()">
+          <option value="all" data-i18n="filter_all_status">All</option>
+          <option value="due" data-i18n="cust_filter_has_due">Has Due</option>
+          <option value="nodue" data-i18n="cust_filter_no_due">No Due</option>
+        </select>
+        <select id="custSortBy" onchange="applyCustomerFilters()">
+          <option value="recent" data-i18n="cust_sort_recent">Most Recent</option>
+          <option value="due" data-i18n="cust_sort_due">Highest Due</option>
+          <option value="spend" data-i18n="cust_sort_spend">Highest Spend</option>
+          <option value="name" data-i18n="cust_sort_name">Name (A-Z)</option>
+        </select>
+        <input type="date" id="custFromDate" onchange="applyCustomerFilters()" title="Activity from">
+        <input type="date" id="custToDate" onchange="applyCustomerFilters()" title="Activity to">
+      </div>
+      <div id="customersListArea"></div>
+    </div>
+
+    <div class="card" id="customerDetailCard" style="display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeCustomerDetail()" data-i18n="back_btn">Back</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="deleteCurrentCustomer()" data-i18n="cust_delete_btn">Delete Customer</button>
+      </div>
+      <div class="field-row" style="margin-top:12px;">
+        <div class="field"><label data-i18n="cust_name_label">Customer Name</label><input type="text" id="custDetailName" class="titlecase-in"></div>
+        <div class="field"><label data-i18n="cust_mobile_label">Mobile</label><input type="text" id="custDetailMobile" readonly></div>
+        <div class="field" style="flex:2;"><label data-i18n="cust_address_label">Address</label><input type="text" id="custDetailAddress"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label data-i18n="cust_altphone_label">Alt. Phone</label><input type="text" id="custDetailAltPhone"></div>
+        <div class="field"><label data-i18n="cust_city_label">City</label><input type="text" id="custDetailCity"></div>
+        <div class="field"><label data-i18n="cust_gstin_label">GSTIN</label><input type="text" id="custDetailGstin"></div>
+        <div class="field" style="flex:2;"><label data-i18n="cust_notes_label">Notes</label><input type="text" id="custDetailNotes"></div>
+      </div>
+      <div class="field-row">
+        <div class="field" style="flex:2;position:relative;">
+          <label data-i18n="cust_referred_by_label">Referred By</label>
+          <div class="ac-wrap">
+            <input type="text" id="custDetailReferredByQuery" placeholder="Search customer by name/mobile...">
+            <div class="ac-list" id="custDetailReferredByAcList"></div>
+          </div>
+          <input type="hidden" id="custDetailReferredByMobile">
+        </div>
+        <div class="field" style="display:flex;align-items:flex-end;"><button type="button" class="btn btn-primary" onclick="saveCustomerProfile()" data-i18n="save_btn">Save</button></div>
+      </div>
+      <div class="report-grid">
+        <div class="report-tile"><div class="num" id="custStatSpend">Rs.0.00</div><div class="label" data-i18n="cust_stat_spend">Total Spent</div></div>
+        <div class="report-tile"><div class="num" id="custStatDue">Rs.0.00</div><div class="label" data-i18n="cust_stat_due">Current Due</div></div>
+        <div class="report-tile"><div class="num" id="custStatAdvance">Rs.0.00</div><div class="label" data-i18n="cust_stat_advance">Advance Outstanding</div></div>
+        <div class="report-tile"><div class="num" id="custStatGold">0.000g</div><div class="label" data-i18n="cust_stat_gold">Gold Advance (fine g)</div></div>
+        <div class="report-tile"><div class="num" id="custStatCount">0</div><div class="label" data-i18n="cust_stat_bills">Bills</div></div>
+      </div>
+      <div class="payment-row" style="margin-top:4px;">
+        <label style="font-weight:600;" data-i18n="fifo_add_payment_label">Add Payment (auto-applied oldest-bill-first)</label>
+        <input type="number" id="custFifoAmount" placeholder="Amount" style="width:110px;">
+        <select id="custFifoMode">
+          <option value="cash" data-i18n="pay_mode_cash">Cash</option>
+          <option value="upi" data-i18n="pay_mode_upi">UPI</option>
+          <option value="bank" data-i18n="pay_mode_bank">Bank Transfer</option>
+        </select>
+        <button type="button" class="btn btn-gold btn-sm" onclick="submitFifoPayment()" data-i18n="add_payment_btn">+ Add Payment</button>
+      </div>
+      <h3 style="font-size:13px;color:var(--navy);margin:14px 0 8px;" data-i18n="cust_history_title">Bill History</h3>
+      <div id="customerHistoryArea"></div>
+
+      <h3 style="font-size:13px;color:var(--navy);margin:14px 0 8px;" data-i18n="cust_ledger_title">Ledger / Transaction History</h3>
+      <div id="customerLedgerArea"></div>
+    </div>
+  </div>
+
+  <!-- ============ ADD CUSTOMER MODAL (renderer/js/customersTab.js) ============ -->
+  <div class="invoice-modal-scrim" id="addCustomerModal">
+    <div class="invoice-modal-card">
+      <button type="button" class="invoice-modal-close" id="addCustomerModalClose" aria-label="Close">&times;</button>
+      <div id="addCustomerModalBody"></div>
+    </div>
+  </div>
+
+  <!-- ============ REPORTS ============ -->
+  <div class="section" id="tab-reports">
+    <div class="card">
+      <h2 data-i18n="reports_title">Reports</h2>
+      <div class="subnav" id="reportSubnav">
+        <button class="active" data-report="salesSummary" onclick="switchReport('salesSummary')" data-i18n="report_sales_summary">Sales Summary</button>
+        <button data-report="advanceOutstanding" onclick="switchReport('advanceOutstanding')" data-i18n="report_advance_outstanding">Advance Outstanding</button>
+        <button data-report="pendingJobs" onclick="switchReport('pendingJobs')" data-i18n="report_pending_jobs">Pending Job Cards</button>
+        <button data-report="monthlyStatement" onclick="switchReport('monthlyStatement')" data-i18n="report_monthly_statement">Monthly Statement</button>
+      </div>
+      <div id="reportArea"></div>
+    </div>
+  </div>
+
+  <!-- ============ PDF BILLS ============ -->
+  <div class="section" id="tab-pdfbrowser">
+    <div class="card">
+      <h2 data-i18n="tab_pdfbrowser">PDF Bills</h2>
+      <div class="search-row">
+        <input type="text" id="pdfSearchBox" placeholder="Search invoice / customer / date / type">
+        <select id="pdfFolderFilter">
+          <option value="all" data-i18n="filter_all_types">All Types</option>
+          <option value="Estimation">Estimation</option>
+          <option value="GST">GST</option>
+          <option value="Advance">Advance Booking</option>
+          <option value="OrderReceipts">Order Receipt</option>
+          <option value="OldSale">Old Sale Receipt</option>
+          <option value="JobCard">Job Card</option>
+          <option value="PaymentSlips">Payment Receipts</option>
+        </select>
+        <button class="btn btn-outline" onclick="renderPdfBrowser()">Refresh</button>
+      </div>
+      <div class="pdf-browser-list" id="pdfBrowserList"><div class="empty-note">Loading...</div></div>
+    </div>
+  </div>
+
+  <!-- ============ SHOP SETTINGS ============ -->
+  <div class="section" id="tab-shopsettings">
+    <div class="card">
+      <h2 data-i18n="shop_settings_title">Shop Settings</h2>
+      <div class="field-row">
+        <div class="field"><label>Shop Name</label><input type="text" id="shopName"></div>
+        <div class="field"><label>Mobile</label><input type="text" id="shopMobile"></div>
+      </div>
+      <div class="field-row">
+        <div class="field" style="flex:2;"><label>Address</label><input type="text" id="shopAddress"></div>
+        <div class="field"><label>GSTIN No.</label><input type="text" id="shopGstin"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Bank Name</label><input type="text" id="shopBankName"></div>
+        <div class="field"><label>Branch</label><input type="text" id="shopBankBranch"></div>
+        <div class="field"><label>IFSC Code</label><input type="text" id="shopIfsc"></div>
+        <div class="field"><label>Account No.</label><input type="text" id="shopAccountNo"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>UPI ID (for QR)</label><input type="text" id="shopUpi" placeholder="shopname@bank"></div>
+        <div class="field"><label>Show Making by default</label><select id="shopShowMakingDefault"><option value="yes">Yes</option><option value="no">No</option></select></div>
+        <div class="field"><label data-i18n="default_template_label">Default Print Template</label><select id="shopDefaultTemplate"></select></div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Payment QR Image (optional — overrides auto-generated QR)</label>
+          <button type="button" class="btn btn-outline btn-sm" onclick="handleShopQrUpload()">Choose Image...</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="removeShopQr()">Remove QR</button>
+          <div style="margin-top:6px;"><img id="shopQrPreview" src="" style="display:none;width:90px;height:90px;object-fit:contain;border:1px solid #c7cbd6;border-radius:6px;"></div>
+        </div>
+        <div class="field">
+          <label data-i18n="shop_logo_label">Shop Logo (shown as your profile icon)</label>
+          <button type="button" class="btn btn-outline btn-sm" onclick="handleShopLogoUpload()" data-i18n="choose_image_btn">Choose Image...</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="removeShopLogo()" data-i18n="remove_logo_btn">Remove Logo</button>
+          <div style="margin-top:6px;"><img id="shopLogoPreview" src="" style="display:none;width:90px;height:90px;object-fit:contain;border:1px solid #c7cbd6;border-radius:6px;"></div>
+        </div>
+      </div>
+      <div class="field-row"><div class="field" style="flex:2;"><label>Custom Description Suggestions (one per line)</label><textarea id="shopCustomSuggestions" rows="4"></textarea></div></div>
+      <div class="field-row">
+        <div class="field"><label data-i18n="min_booking_advance_label">Min. Booking Advance %</label><input type="number" id="shopMinBookingAdvancePercent" min="0" max="100"></div>
+      </div>
+      <div class="actions-row">
+        <button class="btn btn-primary" onclick="saveShopConfig()" data-i18n="save_shop_btn">Save Shop Details</button>
+        <button class="btn btn-outline" onclick="resetShopConfigDefault()">Reset to Default</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="manage_templates_title">Manage Templates</h2>
+      <div class="empty-note" data-i18n="manage_templates_note">Create your own bill layout with plain HTML — see the variable list below. It'll show up as a print option alongside the built-in templates.</div>
+      <div id="customTemplatesListArea"></div>
+      <button type="button" class="btn btn-outline btn-sm" onclick="openTemplateEditor()" data-i18n="add_template_btn" style="margin-top:8px;">+ New Template</button>
+
+      <div id="templateEditorArea" style="display:none;margin-top:14px;border-top:1px solid #e5e7eb;padding-top:14px;">
+        <input type="hidden" id="tplEditId">
+        <div class="field-row">
+          <div class="field"><label data-i18n="template_name_label">Template Name</label><input type="text" id="tplEditName"></div>
+          <div class="field"><label data-i18n="template_record_type_label">Applies To</label>
+            <select id="tplEditRecordType">
+              <option value="sale">Sale Bill</option>
+              <option value="advance">Advance Booking</option>
+              <option value="order">Order Receipt</option>
+              <option value="oldsale">Old Sale Receipt</option>
+              <option value="jobcard">Job Card</option>
+            </select>
+          </div>
+          <div class="field"><label data-i18n="template_width_label">Width (in)</label><input type="number" id="tplEditWidth" value="7" step="0.5"></div>
+          <div class="field"><label data-i18n="template_height_label">Height (in)</label><input type="number" id="tplEditHeight" value="8" step="0.5"></div>
+        </div>
+        <div class="field-row">
+          <div class="field" style="flex:1;">
+            <label data-i18n="template_html_label">HTML</label>
+            <textarea id="tplEditHtml" rows="14" style="font-family:monospace;font-size:12px;" placeholder="<div class=&quot;bp-header&quot;>...</div>"></textarea>
+          </div>
+          <div class="field" style="max-width:260px;">
+            <label data-i18n="template_variables_label">Available Variables</label>
+            <div style="font-size:11px;line-height:1.7;background:#f7f7fb;padding:8px;border-radius:6px;max-height:280px;overflow-y:auto;">
+              <b>{{shopName}} {{shopAddress}} {{shopMobile}} {{shopGstin}}</b><br>
+              <b>{{invoiceNo}} {{date}} {{custName}} {{custMobile}} {{custAddress}}</b><br>
+              <b>{{subtotal}} {{cgstPct}} {{sgstPct}} {{cgstAmt}} {{sgstAmt}}</b><br>
+              <b>{{exchangeTotal}} {{discountAmount}} {{roundOff}} {{grandTotal}}</b><br>
+              <b>{{copyLabel}}</b> — put this where the Customer/Office Copy label should print<br><br>
+              <b>{{#each rows}} ... {{/each}}</b> — repeats once per line item; inside it:<br>
+              <b>{{desc}} {{netWt}} {{rate}} {{makingAmount}} {{otherChargeLabel}} {{otherChargeAmount}} {{amount}}</b>
+            </div>
+          </div>
+        </div>
+        <div class="actions-row">
+          <button class="btn btn-primary" onclick="saveTemplateEditor()" data-i18n="save_btn">Save</button>
+          <button class="btn btn-outline" onclick="closeTemplateEditor()" data-i18n="back_btn">Back</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ BACKUP ============ -->
+  <div class="section" id="tab-backup">
+    <div class="card">
+      <h2 data-i18n="backup_folder_title">Backup</h2>
+      <div class="backup-info">Data lives in a local MongoDB that this app manages automatically — nothing to install. Even so, export a backup periodically to an external drive/cloud folder for extra safety.</div>
+      <button class="btn btn-primary" onclick="exportBackupNow()" data-i18n="download_backup_btn">Export Backup</button>
+    </div>
+    <div class="card">
+      <h2>Restore</h2>
+      <div class="backup-info">Restoring will overwrite all current data with the contents of the chosen backup file.</div>
+      <button class="btn btn-danger" onclick="restoreBackupNow()" data-i18n="restore_btn">Restore Backup</button>
+    </div>
+  </div>
+
+</div>
+
+
+<!-- ============ PRINT PREVIEW MODAL (renderer/js/print.js) ============
+     A full custom print dialog (Chrome print-preview-style layout: settings
+     sidebar + live preview pane) — Electron's native print dialog has no
+     live preview and no way to add one (a known Electron limitation), so
+     this replaces it entirely: printer selection (via Electron's own
+     getPrintersAsync(), no third-party package needed), template selection
+     (built-in + any custom ones for this record type, live-rebuilding the
+     preview), and the actual preview, all in one place. Confirming here
+     prints silently straight to the chosen printer — no second native
+     dialog on top of this one. Every print path in the app routes through
+     this (see printHtml()). -->
+<div class="invoice-modal-scrim" id="printPreviewModal">
+  <div class="print-dialog-card">
+    <div class="print-dialog-header">
+      <h2 data-i18n="print_preview_title">Print</h2>
+      <button type="button" class="invoice-modal-close" id="printPreviewClose" aria-label="Close">&times;</button>
+    </div>
+    <div class="print-dialog-body">
+      <div class="print-dialog-settings-pane">
+        <div class="field">
+          <label data-i18n="print_destination_label">Destination</label>
+          <select id="printPreviewPrinterSelect"></select>
+        </div>
+        <div class="field" id="printPreviewTemplateField" style="display:none;">
+          <label data-i18n="print_template_label">Template</label>
+          <select id="printPreviewTemplateSelect"></select>
+        </div>
+        <div class="field">
+          <label data-i18n="print_copies_label">Copies</label>
+          <div style="font-size:13px;color:var(--gray);padding:6px 0;" id="printPreviewCopiesNote">1</div>
+        </div>
+        <div class="field" id="printPreviewPagesField">
+          <label data-i18n="print_pages_label">Pages</label>
+          <select id="printPreviewPagesSelect">
+            <option value="all" data-i18n="print_pages_all_opt">All</option>
+            <option value="custom" data-i18n="print_pages_custom_opt">Custom</option>
+          </select>
+          <input type="text" id="printPreviewPageRange" placeholder="e.g. 1-2" style="display:none;margin-top:6px;">
+        </div>
+        <div class="field">
+          <label data-i18n="print_layout_label">Layout</label>
+          <select id="printPreviewLayoutSelect">
+            <option value="portrait" data-i18n="print_portrait_opt">Portrait</option>
+            <option value="landscape" data-i18n="print_landscape_opt">Landscape</option>
+          </select>
+        </div>
+
+        <button type="button" class="print-dialog-more-toggle" id="printPreviewMoreToggle">
+          <span data-i18n="print_more_settings_label">More settings</span>
+          <span id="printPreviewMoreChevron">&#9662;</span>
+        </button>
+        <div id="printPreviewMoreSettings" style="display:none;">
+          <div class="field">
+            <label data-i18n="print_papersize_label">Paper size</label>
+            <select id="printPreviewPaperSizeSelect">
+              <option value="template" data-i18n="print_papersize_template_opt">Use Template Size</option>
+              <option value="A3">A3</option>
+              <option value="A4">A4</option>
+              <option value="A5">A5</option>
+              <option value="Legal">Legal</option>
+              <option value="Letter">Letter</option>
+              <option value="Tabloid">Tabloid</option>
+            </select>
+          </div>
+          <div class="field">
+            <label data-i18n="print_pagespersheet_label">Pages per sheet</label>
+            <select id="printPreviewPagesPerSheetSelect">
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="4">4</option>
+              <option value="6">6</option>
+              <option value="9">9</option>
+              <option value="16">16</option>
+            </select>
+          </div>
+          <div class="field">
+            <label data-i18n="print_margins_label">Margins</label>
+            <select id="printPreviewMarginsSelect">
+              <option value="default" data-i18n="print_margins_default_opt">Default</option>
+              <option value="none" data-i18n="print_margins_none_opt">None</option>
+            </select>
+          </div>
+          <div class="field">
+            <label data-i18n="print_scale_label">Scale %</label>
+            <input type="number" id="printPreviewScaleInput" value="100" min="10" max="200" step="5">
+          </div>
+          <div class="field">
+            <label class="print-dialog-checkbox-label"><input type="checkbox" id="printPreviewHeaderFooterCheck"> <span data-i18n="print_headers_footers_label">Headers and footers</span></label>
+          </div>
+          <div class="field">
+            <label class="print-dialog-checkbox-label"><input type="checkbox" id="printPreviewBackgroundCheck" checked> <span data-i18n="print_background_label">Background graphics</span></label>
+          </div>
+        </div>
+
+        <div class="print-dialog-actions">
+          <button type="button" class="btn btn-primary" id="printPreviewConfirmBtn" data-i18n="print_now_btn">Print</button>
+          <button type="button" class="btn btn-outline" id="printPreviewCancelBtn" data-i18n="back_btn">Cancel</button>
+        </div>
+      </div>
+      <div class="print-dialog-preview-pane">
+        <div id="printPreviewScaleWrap"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ INVOICE VIEW MODAL (renderer/js/invoiceModal.js) ============ -->
+<div class="invoice-modal-scrim" id="invoiceModal">
+  <div class="invoice-modal-card">
+    <button type="button" class="invoice-modal-close" id="invoiceModalClose" aria-label="Close">&times;</button>
+    <div id="invoiceModalBody"></div>
+  </div>
+</div>
+
+<script src="js/utils.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/templates.js"></script>
+<script src="js/templateEngine.js"></script>
+<script src="js/print.js"></script>
+<script src="js/saleBill.js"></script>
+<script src="js/otherReceipts.js"></script>
+<script src="js/savedRecords.js"></script>
+<script src="js/invoiceModal.js"></script>
+<script src="js/dueTab.js"></script>
+<script src="js/customersTab.js"></script>
+<script src="js/reports.js"></script>
+<script src="js/shopSettings.js"></script>
+<script src="js/backup.js"></script>
+<script src="js/pdfBrowser.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

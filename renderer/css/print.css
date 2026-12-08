@@ -1,0 +1,85 @@
+#printArea { display: none; }
+
+/* ============================================================
+   Bill template system — .bill-print is the SHARED structural
+   skeleton, built once by each buildXHtml() function in renderer/js
+   (saleBill.js, otherReceipts.js). A template class below
+   (template-classic-7x8 / template-compact-5x7) sets ONLY size-related
+   custom properties; every nested rule uses `em`/relative units so it
+   scales automatically off --bp-fs. Adding a 3rd template later means
+   one more block of custom-property overrides here — nothing else
+   changes. Keep the template ids in sync with renderer/js/templates.js
+   (which also carries the widthIn/heightIn used for the actual print
+   page size sent to the printer).
+   ============================================================ */
+.bill-print {
+  width: var(--bp-w);
+  height: var(--bp-h);
+  display: flex;
+  flex-direction: column;
+  border: var(--bp-border-w) solid #000;
+  padding: var(--bp-pad);
+  font-size: var(--bp-fs);
+  background: #fffef9;
+  position: relative;
+  box-sizing: border-box;
+  margin: 0 auto;
+}
+.bill-print.template-classic-7x8 { --bp-w: 7in; --bp-h: 8in; --bp-border-w: 3px; --bp-pad: 16px; --bp-fs: 12.5px; }
+.bill-print.template-compact-5x7 { --bp-w: 5in; --bp-h: 7in; --bp-border-w: 2px; --bp-pad: 10px; --bp-fs: 10.5px; }
+
+/* ------------------------------------------------------------
+   Overflow handling (Phase 2 Part D). Bill size is fixed per template —
+   content that doesn't fit must NEVER be cropped/hidden. Named pages give
+   each template its own exact physical page size for print pagination, so
+   a bill that runs long simply continues onto a second same-size page
+   (the browser's normal print pagination, applied per-template instead of
+   whatever the OS default paper size is). Before that fallback,
+   renderer/js/print.js's autoFitPrintArea() tries a few small --bp-fs
+   shrink steps for near-miss overflows (content just barely over one
+   page) — see that function for the actual measuring/shrinking logic.
+   ------------------------------------------------------------ */
+@page bp-classic-7x8 { size: 7in 8in; margin: 0; }
+@page bp-compact-5x7 { size: 5in 7in; margin: 0; }
+.bill-print.template-classic-7x8 { page: bp-classic-7x8; }
+.bill-print.template-compact-5x7 { page: bp-compact-5x7; }
+
+.bill-print .copy-banner { text-align: center; font-size: 0.96em; font-weight: 800; letter-spacing: 2px; color: #fff; background: #000; padding: 0.32em; margin: calc(-1 * var(--bp-pad)) calc(-1 * var(--bp-pad)) 0.8em calc(-1 * var(--bp-pad)); }
+.bill-print .bp-header { text-align: center; margin-bottom: 0.32em; }
+.bill-print .bp-header .shopname { font-size: 1.84em; color: #000; font-weight: 800; font-style: italic; font-family: Georgia, serif; }
+.bill-print .bp-header .addr { font-size: 0.84em; color: #000; }
+.bill-print .bp-topline { display: flex; justify-content: space-between; font-size: 0.84em; color: #000; font-weight: 600; }
+.bill-print .bp-meta { display: flex; justify-content: space-between; font-size: 0.96em; margin: 0.48em 0; border-top: 1.5px solid #000; border-bottom: 1.5px solid #000; padding: 0.32em 0; flex-wrap: wrap; gap: 0.32em; font-weight: 600; }
+.bill-print table { width: 100%; border-collapse: collapse; margin-top: 0.48em; font-size: 0.88em; }
+.bill-print th, .bill-print td { border: 1.3px solid #000; padding: 0.32em; text-align: center; color: #000; }
+.bill-print th { background: #000; color: #fff; font-size: 0.8em; font-weight: 700; }
+.bill-print .bp-foot { display: flex; justify-content: space-between; margin-top: 0.8em; font-size: 0.84em; align-items: flex-end; gap: 0.8em; }
+/* margin-top: auto (not a fixed value) pushes ALL the whitespace from a
+   short bill (few rows) to ABOVE this point, pinning the totals+status+
+   payment-history+footer block together at the bottom of the fixed-height
+   .bill-print box — a real pre-printed invoice always has its summary in
+   the same physical spot regardless of item count. .bp-totals is the
+   first of these trailing siblings in every buildXHtml(), so putting the
+   auto-margin here (not on .bp-foot) keeps this whole block snug rather
+   than splitting the gap in the middle of it. A long bill needing more
+   room than the page still overflows visibly (.bill-print has no
+   `overflow: hidden`) and continues onto the named @page's next page —
+   this only changes the fits-on-one-page case. */
+.bill-print .bp-totals { width: 21.6em; margin-left: auto; margin-top: auto; }
+.bill-print .bp-totals div { display: flex; justify-content: space-between; padding: 0.24em 0.48em; border-bottom: 1px solid #999; white-space: nowrap; gap: 0.64em; }
+.bill-print .bp-totals div.g { font-weight: 800; background: #000; color: #fff; font-size: 1.04em; }
+.bill-print .bp-totals div.ex { color: var(--red); font-weight: 700; }
+.status-line { text-align: center; margin: 0.64em 0; font-weight: 700; }
+.ph-title { font-weight: 800; margin-top: 0.8em; font-size: 0.92em; color: #000; }
+.qr-inline { text-align: center; font-size: 0.72em; flex-shrink: 0; }
+.qr-inline img { border: 1px solid #999; width: 5.6em; height: 5.6em; object-fit: contain; }
+.sign-line { margin-top: 2.08em; border-top: 1.3px solid #000; width: 12.8em; text-align: center; font-size: 0.8em; padding-top: 0.16em; }
+.declaration-text { font-size: 0.76em; text-align: justify; border: 1px solid #999; padding: 0.64em; margin-top: 0.64em; background: #fafafa; line-height: 1.5; color: #000; }
+.cut-line { text-align: center; font-size: 10px; color: #666; border-top: 2px dashed #666; margin: 14px 0; padding-top: 4px; letter-spacing: 2px; }
+.slip-print { border: 1.5px dashed #000; padding: 10px; font-size: 12px; position: relative; }
+
+@media print {
+  body * { visibility: hidden; }
+  #printArea, #printArea * { visibility: visible; }
+  #printArea { position: absolute; top: 0; left: 0; width: 100%; display: block; }
+}
